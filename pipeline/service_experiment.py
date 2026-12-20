@@ -21,12 +21,12 @@ GRID = (.3, .4, .5, .6, .7, .8, .9, .95, .99, 1.01)
 FIXED = dict.fromkeys(TASKS, .5)
 
 
-def options(rows, base, pools):
+def options(rows, base, pools, *, extract=contexts):
     wide, narrow, original = {}, {}, {}
     for row in rows:
         key = row.id
         args = replace(row, id="", target=None), base[key], pools[key]
-        spans = list(contexts(args[0]))
+        spans = list(extract(args[0]))
         wide[key] = candidates(*args, spans=spans)
         narrow[key] = candidates(*args, narrow=True, spans=spans)
         edit = proposal(*args)
@@ -52,10 +52,14 @@ def tune(rows, base, scores):
     return selected
 
 
+def partitions(rows):
+    splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=72)
+    return [{rows[i].id for i in held} for _, held in splitter.split(rows, [r.positive for r in rows])]
+
+
 def crossfit(rows, base, wide, narrow, examples, pooled):
     """OOF scores and nested cutoff selection. Hold out entire chats, including repeated mentions."""
-    splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=72)
-    folds = [{rows[i].id for i in held} for _, held in splitter.split(rows, [r.positive for r in rows])]
+    folds = partitions(rows)
     keys = set(wide)
     broad, focused, nested = {}, {}, {}
     transfer, transfer_narrow = {}, {}

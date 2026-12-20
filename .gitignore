@@ -9,6 +9,7 @@
 /pipeline/*
 !/pipeline/*.py
 !/pipeline/train_roles.json
+!/pipeline/service_labels.json
 /price/*
 !/price/candidates.py
 !/price/cleanup.py
@@ -38,5 +39,6 @@
 !/tests/test_pipeline.py
 !/tests/test_rule_trials.py
 !/tests/test_service_intent.py
+!/tests/test_service_numbers.py
 __pycache__/
 *.pyc

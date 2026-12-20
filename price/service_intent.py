@@ -47,16 +47,17 @@ class Context:
     features: dict
 
 
-def contexts(row):
+def contexts(row, *, mentions=None):
     """Use only the original dialogue. Keep offsets even around masked values."""
     messages = [normalize(m) for _, m in row.messages]
     buyer = " ".join(m for m, (side, _) in zip(messages, row.messages) if not side)
     seller = " ".join(m for m, (side, _) in zip(messages, row.messages) if side)
     for i, (side, raw) in enumerate(row.messages):
-        if side:
+        if side and mentions is None:
             continue
         source = MASK.sub(lambda m: " " * len(m[0]), raw)
-        numbers = list(NUM.finditer(source))
+        numbers = ([m.span() for m in NUM.finditer(source)] if mentions is None
+                   else [(m.start, m.end) for m in mentions if m.message == i])
         if not numbers:
             continue
         prev = next((j for j in range(i - 1, -1, -1) if messages[j]), None)
@@ -68,8 +69,8 @@ def contexts(row):
         labels = len(FIELDS.findall(source))
         survey = labels >= 2 or source.count("·") >= 3
         listed = len(items) >= 2
-        for num in numbers:
-            a, b = num.span()
+        for a, b in numbers:
+            number = source[a:b]
             suffix = SUFFIX.match(source[b:])
             end = b + (suffix.end() if suffix else 0)
             left, right = normalize(source[:a])[-90:], normalize(source[end:])[:65]
@@ -83,7 +84,7 @@ def contexts(row):
                 groups.append("price_reply")
             if EXPECT.search(left[-64:]) or LIMIT.search(right[:32]) or APPROX.search(right[:25]):
                 groups.append("expected_budget")
-            if not groups:
+            if not groups and mentions is None:
                 continue
             caption = normalize(source[:a].rstrip().split("\n")[-1]) if source[:a].strip() else ""
             f = {
@@ -93,8 +94,8 @@ def contexts(row):
                 "price_field": bool(re.search(r"(?:бюджет\w*|цен[ауые]|стоимость|сумм[ауые])[^:.\d]{0,20}:?$", caption)),
                 "line_start": not line_left, "punctuated": bool(re.match(r"^[.)\-:]", after)),
                 "single": single, "short": len(left) + len(right) < 12,
-                "explicit_unit": bool(suffix), "fractional": bool(re.search(r"[.,]", num[0])),
-                "small": len(num[0]) <= 2, "digits": min(len(re.sub(r"\D", "", num[0])), 6) / 6,
+                "explicit_unit": bool(suffix), "fractional": bool(re.search(r"[.,]", number)),
+                "small": len(number) <= 2, "digits": min(len(re.sub(r"\D", "", number)), 6) / 6,
                 "one": len(numbers) == 1, "many": len(numbers) > 3,
                 "unit": bool(unit_reason(source.lower(), a, b)), "asks": "?" in messages[i],
                 "question": bool(q), "money_question": bool(PRICE_ASK.search(q)),
@@ -122,16 +123,16 @@ def contexts(row):
             for prefix, text in (("l", left[-40:]), ("r", right[:30]), ("q", q[-50:]), ("a", reply[:40])):
                 for word in TOKEN.findall(text):
                     f[prefix + "_" + word[:5]] = .35
-            yield Context(i, a, b, num[0], tuple(groups), f)
+            yield Context(i, a, b, number, tuple(groups), f)
 
 
-def training(rows):
+def training(rows, *, extract=contexts):
     """Weak supervision from the winning span, not an annotation of every mention."""
     examples = {name: [] for name in TASKS}
     for r in rows:
         if r.target is None:
             raise ValueError("Missing supervision")
-        for ctx in contexts(r):
+        for ctx in extract(r):
             line = r.messages[ctx.message][1]
             inside = r.positive and any(m.start() <= ctx.start and ctx.end <= m.end()
                                         for m in re.finditer(re.escape(r.target), line))
