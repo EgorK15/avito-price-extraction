@@ -22,7 +22,7 @@ from .service_retrain import VALID, all_examples, rich, role_heads, train_roles
 
 DEST = Path("runs/service_stack")
 CORE = ("score", "gap", "rank", "top", "whole", "starts", "ends", *CONTEXT)
-ROLE = ("aligned", "offer", "linear", *TASKS, *ROLES)
+ROLE = ("aligned", "neural_acceptable", "linear", *TASKS, *ROLES)
 EXTRA = ("adjusted", "verifier", "margin", "verifier_gap")
 
 
