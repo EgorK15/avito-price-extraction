@@ -26,6 +26,7 @@
 !/price/price_context.py
 !/price/reader.py
 !/price/role_score.py
+!/price/rule_trials.py
 !/price/run.py
 !/price/service_context.py
 !/price/spans.py
@@ -34,5 +35,6 @@
 /tests/*
 !/tests/test_price.py
 !/tests/test_pipeline.py
+!/tests/test_rule_trials.py
 __pycache__/
 *.pyc

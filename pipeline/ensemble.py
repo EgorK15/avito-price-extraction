@@ -115,7 +115,7 @@ def panel(split, rows):
     return Panel(rows, pools, valid, words, reader, verifier, offsets)
 
 
-def predict(split):
+def predict(split, experiment=False):
     rows = dataset(split)
     features = panel(split, rows)
     with np.load(READER/f"{split}.npz", allow_pickle=False) as data:
@@ -126,7 +126,14 @@ def predict(split):
         raise ValueError("Invalid reader scores")
     base = features.predict(scores, held=split=="cal")
     answers = apply(rows, base, features.pools)
-    file = OUTPUT / ("answer.csv" if split=="test" else f"{split}.csv")
+    if split != "test":
+        write_submission(OUTPUT / f"{split}_base.csv", rows, base)
+    if experiment:
+        from .evaluate_rules import CANDIDATE, merge, trial
+        variants = {r.id: trial(r, answers[r.id], features.pools[r.id]) for r in rows}
+        answers.update(merge(variants, CANDIDATE))
+    folder = OUTPUT / "experiment" if experiment else OUTPUT
+    file = folder / ("answer.csv" if split=="test" else f"{split}.csv")
     write_submission(file, rows, answers)
     if check_submission(file, rows) != answers:
         raise ValueError("CSV round trip failed")
@@ -138,5 +145,7 @@ def predict(split):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("split", choices=("cal", "val", "test"))
+    parser.add_argument("--experiment", action="store_true", help="Write the optional rules to a separate directory")
     torch.set_num_threads(3)
-    predict(parser.parse_args().split)
+    args = parser.parse_args()
+    predict(args.split, args.experiment)
