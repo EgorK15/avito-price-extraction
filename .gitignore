@@ -40,5 +40,6 @@
 !/tests/test_rule_trials.py
 !/tests/test_service_intent.py
 !/tests/test_service_numbers.py
+!/tests/test_service_transformer.py
 __pycache__/
 *.pyc
