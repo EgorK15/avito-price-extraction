@@ -4,6 +4,7 @@ from price.data import Chat, NONE
 from price.metrics import Candidate
 from price.rule_trials import propose, relative
 from pipeline.evaluate_rules import merge
+from pipeline.finalize import combine
 
 
 def proposals(messages, old, options, vertical="Goods"):
@@ -49,3 +50,12 @@ class RuleTrials(unittest.TestCase):
         rules = ("one", "two")
         self.assertEqual(merge({"a":{"one":"20","two":"25"}}, rules), {})
         self.assertEqual(merge({"a":{"one":"20","two":"20"}}, rules), {"a":"20"})
+
+    def test_final_combination(self):
+        baseline = dict(a="5", b=NONE, c="14", d="10", e=NONE)
+        checks = dict(a="6", c="15", d="11")
+        context = dict(baseline, b="9", c="16", d="11")
+        self.assertEqual(combine(baseline, checks, context),
+                         dict(a="6", b="9", c="14", d="11", e=NONE))
+        with self.assertRaises(ValueError):
+            combine(baseline, dict(f="4"), context)
