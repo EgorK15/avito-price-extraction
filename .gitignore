@@ -29,6 +29,7 @@
 !/price/rule_trials.py
 !/price/run.py
 !/price/service_context.py
+!/price/service_intent.py
 !/price/spans.py
 !/price/verifier.py
 !/price/__init__.py
@@ -36,5 +37,6 @@
 !/tests/test_price.py
 !/tests/test_pipeline.py
 !/tests/test_rule_trials.py
+!/tests/test_service_intent.py
 __pycache__/
 *.pyc
