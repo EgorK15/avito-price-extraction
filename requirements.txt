@@ -1,0 +1,9 @@
+# CUDA 12.8 wheel on the training machine. See README for the PyTorch install.
+torch==2.7.1
+transformers==4.57.6
+tokenizers==0.22.2
+huggingface-hub==0.36.0
+safetensors==0.7.0
+numpy==2.3.5
+scikit-learn==1.8.0
+scipy==1.17.0
