@@ -41,5 +41,6 @@
 !/tests/test_service_intent.py
 !/tests/test_service_numbers.py
 !/tests/test_service_transformer.py
+!/tests/test_service_stack.py
 __pycache__/
 *.pyc
