@@ -15,6 +15,11 @@ SPLITS = ("fit_reader", "cal", "val")
 
 
 def model(kind):
+    if kind == "catboost":
+        from catboost import CatBoostClassifier
+
+        return CatBoostClassifier(iterations=150, depth=5, learning_rate=.08, l2_leaf_reg=3.,
+                                  random_seed=72, thread_count=4, verbose=False, allow_writing_files=False)
     if kind == "linear":
         return LogisticRegression(C=.5, max_iter=500, solver="liblinear", random_state=72)
     if kind == "trees":
